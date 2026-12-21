@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,7 +10,7 @@ readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Ezequiel Grondona", email = "ezequiel.grondona@gmail.com" }]
 requires-python = ">=3.11"
-dependencies = ["graphql-core>=3.1,<4", "pycasbin>=1.9"]
+dependencies = ["graphql-core>=3.3.2,<4", "pycasbin>=1.9"]
 keywords = [
     "graphql", "authorization", "authz", "casbin", "rbac", "abac", "access-control",
     "permissions", "middleware", "graphql-core", "ariadne", "strawberry", "graphene",
@@ -37,7 +37,7 @@ Issues = "https://github.com/Checho3388/graphql-authz/issues"
 Changelog = "https://github.com/Checho3388/graphql-authz/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
-dev = ["pytest>=7", "pytest-cov", "ruff", "mypy", "build"]
+dev = ["pytest>=9.2.0", "pytest-cov", "ruff", "mypy", "build"]
 
 [tool.setuptools.dynamic]
 version = { attr = "graphql_authz.__version__" }
