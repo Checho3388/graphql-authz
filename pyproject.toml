@@ -10,7 +10,7 @@ readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Ezequiel Grondona", email = "ezequiel.grondona@gmail.com" }]
 requires-python = ">=3.11"
-dependencies = ["graphql-core>=3.1,<4", "pycasbin>=1.9"]
+dependencies = ["graphql-core>=3.1,<4", "pycasbin>=2.8.0"]
 keywords = [
     "graphql", "authorization", "authz", "casbin", "rbac", "abac", "access-control",
     "permissions", "middleware", "graphql-core", "ariadne", "strawberry", "graphene",
