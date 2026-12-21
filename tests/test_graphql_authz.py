@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-"""Tests for `authz` package."""
+"""Tests for `graphql_authz` package."""
 import os
 
 import casbin
@@ -17,8 +17,7 @@ from graphql import (
     graphql_sync,
 )
 
-from authz.middleware import enforcer_middleware
-
+from graphql_authz import enforcer_middleware
 
 TESTS_PATH = os.path.dirname(__file__)
 
@@ -212,3 +211,90 @@ def test_graphql_middleware_unauthorized_querying_non_nullable_fields():
         "locations": [{'line': 3, 'column': 13}]
     }
     assert response.data == {'project': None}
+
+
+def _enforcer_from(policy: str, tmp_path):
+    policy_file = tmp_path / "policy.csv"
+    policy_file.write_text(policy)
+    return casbin.Enforcer(
+        os.path.join(TESTS_PATH, "casbin_files/graphql.conf"), str(policy_file)
+    )
+
+
+def test_aliases_cannot_bypass_policy(tmp_path):
+    enforcer = _enforcer_from("p, user, project, query\np, user, project.id, query\n", tmp_path)
+    query = "{ p: project(id: 1) { n: name i: id } }"
+
+    response = graphql_sync(
+        given_a_graphql_schema(), query,
+        middleware=[enforcer_middleware(enforcer)], context_value={"role": "user"},
+    )
+
+    assert response.data == {"p": {"n": None, "i": 1}}
+    assert [e.message for e in response.errors] == ["user can not query project.name"]
+
+
+def test_fragments_are_resolved(tmp_path):
+    enforcer = _enforcer_from(
+        "p, user, project, query\np, user, project.members, query\n"
+        "p, user, project.members.id, query\n", tmp_path)
+    query = """
+        query { project(id: 1) { ...P } }
+        fragment P on ProjectType { members { id name } }
+    """
+
+    response = graphql_sync(
+        given_a_graphql_schema(), query,
+        middleware=[enforcer_middleware(enforcer)], context_value={"role": "user"},
+    )
+
+    assert {e.message for e in response.errors} == {"user can not query project.members.name"}
+
+
+def test_object_context_and_custom_role_getter(tmp_path):
+    enforcer = _enforcer_from("p, user, project, query\np, user, project.id, query\n", tmp_path)
+
+    class Ctx:
+        role = "user"
+
+    schema = given_a_graphql_schema()
+    query = "{ project(id: 1) { id } }"
+    assert graphql_sync(schema, query, middleware=[enforcer_middleware(enforcer)],
+                        context_value=Ctx()).data == {"project": {"id": 1}}
+    assert graphql_sync(
+        schema, query, middleware=[enforcer_middleware(enforcer, role_getter=lambda i: "user")],
+    ).data == {"project": {"id": 1}}
+
+
+def test_none_role_is_anonymous():
+    response = graphql_sync(
+        given_a_graphql_schema(), "{ project(id: 1) { name } }",
+        middleware=[enforcer_middleware(given_an_enforcer())], context_value={"role": None},
+    )
+    assert response.errors[0].message == "anonymous can not query project.name"
+
+
+def test_introspection_is_denied_by_default_and_allowed_on_request(tmp_path):
+    enforcer = _enforcer_from("", tmp_path)
+    schema = given_a_graphql_schema()
+    query = "{ __typename }"
+
+    denied = graphql_sync(schema, query, middleware=[enforcer_middleware(enforcer)])
+    allowed = graphql_sync(
+        schema, query, middleware=[enforcer_middleware(enforcer, allow_introspection=True)])
+
+    assert denied.errors
+    assert allowed.data == {"__typename": "Query"}
+
+
+def test_error_exposes_role_path_and_action():
+    from graphql_authz import PermissionInsufficientError
+
+    error = PermissionInsufficientError("x", role="r", path="a.b", action="query")
+    assert (error.role, error.path, error.action) == ("r", "a.b", "query")
+
+
+def test_legacy_authz_import_still_works():
+    from authz.middleware import enforcer_middleware as legacy
+
+    assert legacy is enforcer_middleware

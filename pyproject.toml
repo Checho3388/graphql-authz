@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graphql-authz"
+dynamic = ["version"]
+description = "Casbin authorization middleware for GraphQL (graphql-core 3): field-level RBAC/ABAC for Python GraphQL APIs."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Ezequiel Grondona", email = "ezequiel.grondona@gmail.com" }]
+requires-python = ">=3.11"
+dependencies = ["graphql-core>=3.1,<4", "pycasbin>=1.9"]
+keywords = [
+    "graphql", "authorization", "authz", "casbin", "rbac", "abac", "access-control",
+    "permissions", "middleware", "graphql-core", "ariadne", "strawberry", "graphene",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Security",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/Checho3388/graphql-authz"
+Documentation = "https://github.com/Checho3388/graphql-authz#readme"
+Issues = "https://github.com/Checho3388/graphql-authz/issues"
+Changelog = "https://github.com/Checho3388/graphql-authz/blob/master/CHANGELOG.md"
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-cov", "ruff", "mypy", "build"]
+
+[tool.setuptools.dynamic]
+version = { attr = "graphql_authz.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["graphql_authz*", "authz*"]
+
+[tool.setuptools.package-data]
+graphql_authz = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+ignore_missing_imports = true

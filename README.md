@@ -1,91 +1,124 @@
 # graphql-authz
 
+**Field-level authorization for Python GraphQL APIs, powered by [Casbin](https://casbin.org/).**
+Drop-in middleware for [graphql-core 3](https://github.com/graphql-python/graphql-core): RBAC, ABAC, role
+hierarchies and per-field access control, driven by a plain policy file.
 
-GraphQL-Authz is a Python3.6+ port of [GraphQL-Authz](https://github.com/node-casbin/graphql-authz), the
-[Casbin](https://casbin.org/) authorization middleware implementation in [Node.js](https://nodejs.org/en/).
-
-[![PyPi][pypi-image]](https://pypi.org/project/graphql-authz/)
-[![Build Status](https://app.travis-ci.com/Checho3388/graphql-authz.svg?branch=master)](https://app.travis-ci.com/Checho3388/graphql-authz)
+[![PyPI](https://img.shields.io/pypi/v/graphql-authz.svg)](https://pypi.org/project/graphql-authz/)
+[![Python](https://img.shields.io/pypi/pyversions/graphql-authz.svg)](https://pypi.org/project/graphql-authz/)
+[![CI](https://github.com/Checho3388/graphql-authz/actions/workflows/ci.yml/badge.svg)](https://github.com/Checho3388/graphql-authz/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/Checho3388/graphql-authz/branch/master/graph/badge.svg?token=QEJH0IRDBV)](https://codecov.io/gh/Checho3388/graphql-authz)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[pypi-image]: https://img.shields.io/pypi/v/graphql-authz.svg
-[travis-ci-image]: https://img.shields.io/travis/Checho3388/graphql-authz.svg
-
-This package should be used with [GraphQL-core 3](https://github.com/graphql-python/graphql-core), providing the
-capability to limit access to each GraphQL resource with the authorization middleware.
+- **Field-level policies**: allow `project.members.id` but not `project.members.email`.
+- **Role inheritance** via Casbin groups (`g, user, editor`).
+- **Alias- and fragment-safe**: policies see real field names, so `{ n: name }` can't dodge a rule.
+- **Works with anything built on graphql-core 3**: Ariadne, Graphene 3, plain `graphql-core`.
+- Sync and async resolvers, fully typed, tiny (one middleware function).
 
 ## Installation
-
-Install the package using pip.
 
 ```shell
 pip install graphql-authz
 ```
 
-Get Started
---------
+Python 3.11+.
 
-Limit the access to each GraphQL resource with a policy. For example,
-given this policy for an [RBAC](https://casbin.org/docs/en/rbac) model:
+## Quick start
+
+`model.conf` ([Casbin model](https://casbin.org/docs/supported-models); ships in `examples/`):
+
+```ini
+[request_definition]
+r = role, object, action
+
+[policy_definition]
+p = role, object, action
+
+[role_definition]
+g = _, _
+
+[policy_effect]
+e = some(where (p_eft == allow))
+
+[matchers]
+m = (g(r.role, p.role) || keyMatch(r.role, p.role)) && r.object == p.object && r.action == p.action
+```
+
+`policy.csv`: `role, field path, operation`:
 
 ```csv
-p, authorized_user, hello, query
+p, *, hello, query
+p, admin, secret, query
 ```
 
-Authorization can be enforced using:
-
-```python3
+```python
 import casbin
-from authz.middleware import enforcer_middleware
+from graphql import GraphQLField, GraphQLObjectType, GraphQLSchema, GraphQLString, graphql_sync
 
-from graphql import (
-    graphql_sync,
-    GraphQLSchema,
-    GraphQLObjectType,
-    GraphQLField,
-    GraphQLString,
-)
-
+from graphql_authz import enforcer_middleware
 
 schema = GraphQLSchema(
-    query=GraphQLObjectType(
-        name="RootQueryType",
-        fields={
-            "hello": GraphQLField(
-                GraphQLString,
-                resolve=lambda obj, info: "world")
-        }))
-
-enforcer = casbin.Enforcer("model_file.conf", "policy_file.csv")
-authorization_middleware = enforcer_middleware(enforcer)
-
-query = """{ hello }"""
-
-# Authorized user ("authorized_user") has access to data
-response = graphql_sync(
-    schema,
-    query,
-    middleware=[authorization_middleware],
-    context_value={"role": "authorized_user"}
+    query=GraphQLObjectType("Query", {
+        "hello": GraphQLField(GraphQLString, resolve=lambda *_: "world"),
+        "secret": GraphQLField(GraphQLString, resolve=lambda *_: "42"),
+    })
 )
-assert response.data == {"hello": "world"}
 
-# Unauthorized users ("unauthorized_user") are rejected
-response = graphql_sync(
-    schema,
-    query,
-    middleware=[authorization_middleware],
-    context_value={"role": "unauthorized_user"}
-)
-assert response.errors[0].message == "unauthorized_user can not query hello"
+enforcer = casbin.Enforcer("model.conf", "policy.csv")
+middleware = enforcer_middleware(enforcer)
+
+ok = graphql_sync(schema, "{ hello }", middleware=[middleware], context_value={"role": "guest"})
+assert ok.data == {"hello": "world"}
+
+denied = graphql_sync(schema, "{ secret }", middleware=[middleware], context_value={"role": "guest"})
+assert denied.errors[0].message == "guest can not query secret"
 ```
 
-For more interesting scenarios see `tests` folder.
+## How it works
 
-## Credits
+For every resolved field the middleware calls `enforcer.enforce(role, path, action)`:
 
-Implementation was heavily inspired by the [Node.js](https://nodejs.org/en/) middleware [GraphQL-Authz](https://github.com/node-casbin/graphql-authz).
+| Argument | Value |
+| --- | --- |
+| `role` | `context["role"]` (or `context.role`); missing/`None` means anonymous (`"*"`) |
+| `path` | dotted field path without list indexes, e.g. `project.members.tickets.id` |
+| `action` | the operation: `query`, `mutation` or `subscription` |
 
-Authorization enforcement is based on [Casbin](https://casbin.org/) authorization library.
+Denied fields raise `PermissionInsufficientError` (with `.role`, `.path`, `.action`), which GraphQL reports in
+`errors` and sets the field to `null` (propagating through non-null fields).
 
-This package was created with [Cookiecutter](https://github.com/audreyr/cookiecutter) and the [`audreyr/cookiecutter-pypackage`](https://github.com/audreyr/cookiecutter-pypackage) project template.
+## Options
+
+```python
+enforcer_middleware(
+    enforcer,
+    role_getter=lambda info: info.context.user.role,  # default: context["role"] / context.role
+    allow_introspection=True,                          # skip __schema, __type, __typename
+)
+```
+
+## FAQ
+
+**How do I use it with Ariadne?** `make_executable_schema(...)` then
+`GraphQL(schema, middleware=[enforcer_middleware(enforcer)], context_value=...)`; put the role in the context.
+
+**Does it support mutations and subscriptions?** Yes: the action in the policy is the operation type.
+
+**Can I use another Casbin adapter (database, Redis, ...)?** Yes: pass any `casbin.Enforcer`.
+
+**I used `from authz import ...`.** Still works but is deprecated; use `graphql_authz`.
+
+## Contributing
+
+```shell
+pip install -e ".[dev]"
+ruff check . && mypy graphql_authz && pytest
+```
+
+See the [changelog](CHANGELOG.md). Inspired by the Node.js
+[node-casbin/graphql-authz](https://github.com/node-casbin/graphql-authz).
+
+## License
+
+MIT
