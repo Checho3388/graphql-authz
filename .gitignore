@@ -101,3 +101,5 @@ ENV/
 # IDE settings
 .vscode/
 .idea/
+.mypy_cache/
+.ruff_cache/
