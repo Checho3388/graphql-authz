@@ -1,4 +1,5 @@
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from graphql import GraphQLResolveInfo
 
@@ -7,10 +8,10 @@ from graphql_authz.utils import info_to_path
 
 ANONYMOUS = "*"
 
-RoleGetter = Callable[[GraphQLResolveInfo], Optional[str]]
+RoleGetter = Callable[[GraphQLResolveInfo], str | None]
 
 
-def default_role_getter(info: GraphQLResolveInfo) -> Optional[str]:
+def default_role_getter(info: GraphQLResolveInfo) -> str | None:
     """Read ``role`` from a dict context or from a context object's attribute."""
     context = info.context
     if context is None:

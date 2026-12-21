@@ -1,5 +1,4 @@
 from collections.abc import Iterator
-from typing import Optional
 
 from graphql import (
     FieldNode,
@@ -12,7 +11,7 @@ from graphql.pyutils import Path
 
 
 def _fields(
-    selection_set: Optional[SelectionSetNode], info: GraphQLResolveInfo
+    selection_set: SelectionSetNode | None, info: GraphQLResolveInfo
 ) -> Iterator[FieldNode]:
     """Yield every field in a selection set, flattening fragments."""
     if selection_set is None:
@@ -35,7 +34,7 @@ def info_to_path(info: GraphQLResolveInfo) -> str:
     policies can't be bypassed by aliasing a field.
     """
     keys: list[str] = []
-    node: Optional[Path] = info.path
+    node: Path | None = info.path
     while node is not None:
         if not isinstance(node.key, int):
             keys.append(node.key)
@@ -43,7 +42,7 @@ def info_to_path(info: GraphQLResolveInfo) -> str:
     keys.reverse()
 
     names: list[str] = []
-    selection_sets: list[Optional[SelectionSetNode]] = [info.operation.selection_set]
+    selection_sets: list[SelectionSetNode | None] = [info.operation.selection_set]
     for key in keys[:-1]:
         matches = [
             field

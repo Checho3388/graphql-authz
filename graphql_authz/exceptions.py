@@ -1,4 +1,3 @@
-from typing import Optional
 
 
 class PermissionInsufficientError(Exception):
@@ -8,9 +7,9 @@ class PermissionInsufficientError(Exception):
         self,
         message: str = "",
         *,
-        role: Optional[str] = None,
-        path: Optional[str] = None,
-        action: Optional[str] = None,
+        role: str | None = None,
+        path: str | None = None,
+        action: str | None = None,
     ) -> None:
         super().__init__(message)
         self.role = role

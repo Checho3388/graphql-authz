@@ -22,7 +22,7 @@ hierarchies and per-field access control, driven by a plain policy file.
 pip install graphql-authz
 ```
 
-Python 3.9+.
+Python 3.11+.
 
 ## Quick start
 

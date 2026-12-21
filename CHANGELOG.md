@@ -8,6 +8,6 @@
 - `graphql_authz` package (the old `authz` import still works, with a `DeprecationWarning`).
 - `role_getter` and `allow_introspection` options for `enforcer_middleware`.
 - `PermissionInsufficientError` exposes `role`, `path` and `action`.
-- Type hints (`py.typed`), `pyproject.toml` packaging, GitHub Actions CI (Python 3.9–3.13), Dependabot.
+- Type hints (`py.typed`), `pyproject.toml` packaging, GitHub Actions CI (Python 3.11–3.13), Dependabot.
 ### Changed
-- Requires Python 3.9+; depends on `pycasbin>=1.9` and `graphql-core>=3.1,<4` (previously pinned `casbin==1.9.3`).
+- Requires Python 3.11+; depends on `pycasbin>=1.9` and `graphql-core>=3.1,<4` (previously pinned `casbin==1.9.3`).
