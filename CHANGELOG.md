@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+### Fixed
+- Installable with Graphene 3 again: the minimum `graphql-core` is now 3.2 (0.2.0 required 3.3.2).
+### Added
+- Tested Graphene, Ariadne and Strawberry examples.
+
 ## 0.2.0
 ### Fixed
 - **Security:** field aliases (`{ n: name }`) no longer bypass or confuse policies; paths now use real field names, including through fragments.
