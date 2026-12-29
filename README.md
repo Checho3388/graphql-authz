@@ -13,7 +13,8 @@ hierarchies and per-field access control, driven by a plain policy file.
 - **Field-level policies**: allow `project.members.id` but not `project.members.email`.
 - **Role inheritance** via Casbin groups (`g, user, editor`).
 - **Alias- and fragment-safe**: policies see real field names, so `{ n: name }` can't dodge a rule.
-- **Works with anything built on graphql-core 3**: Ariadne, Graphene 3, plain `graphql-core`.
+- **Works with graphql-core 3.2+**: tested examples for [Graphene](examples/graphene_example.py),
+  [Ariadne](examples/ariadne_example.py) and [Strawberry](examples/strawberry_example.py).
 - Sync and async resolvers, fully typed, tiny (one middleware function).
 
 ## Installation
@@ -102,6 +103,11 @@ enforcer_middleware(
 
 **How do I use it with Ariadne?** `make_executable_schema(...)` then
 `GraphQL(schema, middleware=[enforcer_middleware(enforcer)], context_value=...)`; put the role in the context.
+
+**Graphene?** `schema.execute(query, middleware=[enforcer_middleware(enforcer)], context_value=...)`.
+
+**Strawberry?** Wrap the middleware in a `SchemaExtension`, as in
+[the example](examples/strawberry_example.py).
 
 **Does it support mutations and subscriptions?** Yes: the action in the policy is the operation type.
 

@@ -6,7 +6,7 @@ from graphql_authz.utils import info_to_path
 
 __author__ = "Ezequiel Grondona"
 __email__ = "ezequiel.grondona@gmail.com"
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "ANONYMOUS",
